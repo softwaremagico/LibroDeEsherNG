@@ -27,6 +27,39 @@ import java.util.List;
 public class PerkMigrationToolTest {
 
     @Test
+    public void migratesRankChoiceGrantsAsRanksRatherThanPerRankMultipliers() throws IOException {
+        final Path sourceRoot = Files.createTempDirectory("librodeesher-rank-perk-source");
+        final Path targetRoot = Files.createTempDirectory("librodeesher-rank-perk-target");
+        try {
+            Files.createDirectories(sourceRoot.resolve("rolemaster"));
+            Files.writeString(sourceRoot.resolve("rolemaster/categorias.txt"), String.join("\n",
+                    "Listas Básicas de Hechizos(ListAb)\tEm\tEstándar\tHechizos",
+                    ""), StandardCharsets.UTF_8);
+            final Path perksDir = sourceRoot.resolve("rolemaster").resolve("modulos")
+                    .resolve("ManualPersonajes").resolve("talentos");
+            Files.createDirectories(perksDir);
+            Files.writeString(perksDir.resolve("talentos.txt"), String.join("\n",
+                    "# Nombre\tCoste\tPermitido\tGrado\tTipo\tBonus\tDescripcion",
+                    "#########\t#########\t#########\t#######\t#########\t#########\t#########",
+                    "Poder (Mínimo)\t5\tTodos\tMenor\tAdiestramiento Especial\t{Listas Básicas de Hechizos} (3r)[3]\tTres rangos adicionales.",
+                    ""), StandardCharsets.UTF_8);
+
+            Assert.assertEquals(PerkMigrationTool.migrate(sourceRoot, targetRoot), 1);
+            final Perk powerMinimum = findById(readGeneratedFile(targetRoot.resolve("CharacterLaw/perks.xml")),
+                    "powerMinimum");
+            Assert.assertEquals(powerMinimum.getChoiceGrants().size(), 1);
+            final PerkChoiceGrant grant = powerMinimum.getChoiceGrants().get(0);
+            Assert.assertEquals(grant.getKind(), PerkBonusKind.EXTRA_RANKS);
+            Assert.assertEquals(grant.getValue(), Integer.valueOf(3));
+            Assert.assertEquals(grant.getOptionsToChoose(), Integer.valueOf(3));
+            Assert.assertNull(grant.getScope());
+        } finally {
+            deleteRecursively(sourceRoot);
+            deleteRecursively(targetRoot);
+        }
+    }
+
+    @Test
     public void migratesPerksForEveryModuleThatHasThem() throws IOException {
         final Path sourceRoot = Files.createTempDirectory("librodeesher-perk-migration-source");
         final Path targetRoot = Files.createTempDirectory("librodeesher-perk-migration-target");

@@ -11,6 +11,8 @@ public enum PerkBonusKind {
     CONDITIONAL,
     /** A bonus applied to every rank bought (the {@code "/r"} marker, e.g. "+4 to every rank of X"). */
     PER_RANK,
+    /** Ranks granted outright to the target skill (the bare {@code "3r"} marker of a choose-N grant, e.g. "Poder (Mínimo)"). */
+    EXTRA_RANKS,
     /** Makes the target skill/category common instead of granting a numeric bonus (the {@code "(Común)"} marker). */
     MAKES_COMMON,
     /** Makes the target skill/category restricted instead of granting a numeric bonus (the {@code "(Restringida)"} marker). */

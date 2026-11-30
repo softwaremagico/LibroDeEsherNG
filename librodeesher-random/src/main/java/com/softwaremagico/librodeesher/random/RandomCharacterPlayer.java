@@ -379,7 +379,11 @@ public class RandomCharacterPlayer {
     private List<String> orderedHobbySkills(int specializationLevel) throws InvalidXmlElementException {
         final List<String> eligible = new ArrayList<>();
         for (final Skill skill : RulesCatalog.getInstance().getSkills()) {
-            if (isHobbyEligibleSkill(skill.getId())) {
+            if (isHobbyEligibleSkill(skill.getId())
+                    && characterPlayer.getHobbySkillRank(skill.getId()) < characterPlayer
+                            .getMaximumCategoryRanksThisLevel(skill.getCategoryId())) {
+                // The legacy getMaxRanksPerCulture(Category) gate: a skill whose category has no
+                // rank capacity left cannot receive another free hobby rank.
                 eligible.add(skill.getId());
             }
         }
@@ -399,7 +403,8 @@ public class RandomCharacterPlayer {
     /**
      * The legacy {@code setRandomCultureHobbyRanks}: repeatedly pick the currently most probable
      * hobby skill and add at most one rank — a hobby costs nothing, so the budget gate is the
-     * culture's {@code hobbyRanks} cap only. The weapon "penalization" counter of the legacy
+     * culture's {@code hobbyRanks} cap and the selected category's per-level rank cap (the legacy
+     * {@code getMaxRanksPerCulture(Category)} check). The weapon "penalization" counter of the legacy
      * formula ({@code weaponsRanks * 5}) is dropped: it is reset on every iteration there, so it
      * never actually grew (a faithful port keeps the plain 1d100 roll).
      */
@@ -653,7 +658,8 @@ public class RandomCharacterPlayer {
      * mirroring the legacy {@code selectOptionalLanguages}. The per-language rank levels are fixed
      * by the slot's own starting/max ranks; the legacy point-by-point distribution was replaced by
      * the culture's parsed-down {@code idiomas} adolescence grant feeding the language step through
-     * these slots.
+     * these slots. Afterwards the race's free {@code languagePoints} are spent on language ranks,
+     * mirroring the legacy {@code setRandomCultureAndRaceLanguages}.
      */
     private void setRandomCultureLanguages() throws InvalidXmlElementException {
         final List<String> available = unusedKnownLanguageIds();
@@ -672,6 +678,44 @@ public class RandomCharacterPlayer {
                 if (characterPlayer.getOptionalCultureLanguageAssignment(i) == null && !available.isEmpty()) {
                     characterPlayer.assignOptionalCultureLanguage(i, available.remove(0));
                 }
+            }
+        }
+        spendRaceLanguagePoints();
+    }
+
+    /**
+     * Spends the language points a race pays for at creation (the legacy {@code
+     * Race#getLanguagePoints()}, consumed by {@code setRandomCultureAndRaceLanguages}). NG records
+     * those free culture language ranks in {@link com.softwaremagico.librodeesher.background.Background}'s
+     * language-ranks map, which is also where the importer restores a legacy character's {@code
+     * cultureDecisions.languageRanks}. Each point is offered to a random language whose speaking cap
+     * is not full, with the legacy probability ({@code currentRanks * specializationLevel + 15}).
+     */
+    private void spendRaceLanguagePoints() throws InvalidXmlElementException {
+        final Race race = characterPlayer.getRace();
+        if (race == null || race.getLanguagePoints() == null) {
+            return;
+        }
+        int remaining = race.getLanguagePoints()
+                - characterPlayer.getBackground().getLanguagesTotalRanksAdded();
+        if (remaining <= 0) {
+            return;
+        }
+        final List<String> languages = new ArrayList<>(knownLanguageIds());
+        int tries = 0;
+        while (remaining > 0 && !languages.isEmpty() && tries < MAX_TRIES * 10) {
+            tries++;
+            final String languageId = languages.get((int) (RandomValues.random() * languages.size()));
+            final int currentRanks = characterPlayer.getBackground().getHistoryLanguageRank(languageId);
+            final int maxRanks = characterPlayer.getLanguageMaxSpeakingRanks(languageId);
+            if (currentRanks >= maxRanks) {
+                languages.remove(languageId);
+                continue;
+            }
+            final int probability = currentRanks * specializationLevel + 15;
+            if ((int) (RandomValues.random() * 100) < probability) {
+                characterPlayer.setBackgroundLanguageRank(languageId, currentRanks + 1);
+                remaining--;
             }
         }
     }

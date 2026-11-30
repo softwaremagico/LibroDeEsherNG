@@ -22,6 +22,7 @@ import org.testng.annotations.Test;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Pins the creation steps {@link RandomCharacterPlayer} fills in before spending any development
@@ -131,6 +132,29 @@ public class RandomCharacterPlayerCreationTest {
 			new RandomCharacterPlayer(character, 3).createRandomValues();
 			Assert.assertTrue(character.getTotalHobbySkillRanks() <= culture.getHobbyRanks(),
 					"Hobby ranks must never exceed the culture cap (seed " + seed + ")");
+			for (final Map.Entry<String, Integer> hobby : character.getHobbySkillRanks().entrySet()) {
+				final Skill skill = RulesCatalog.getInstance().getSkill(hobby.getKey());
+				Assert.assertTrue(hobby.getValue() <= character.getMaximumCategoryRanksThisLevel(skill.getCategoryId()),
+						"Hobby ranks must never exceed the category cap (seed " + seed + ", " + hobby.getKey() + ")");
+			}
+		}
+	}
+
+	@Test
+	public void raceLanguagePointsAreSpentOnFreeLanguageRanks() throws InvalidXmlElementException {
+		for (int seed = 1; seed <= 5; seed++) {
+			final CharacterPlayer character = newCharacter("fighter");
+			final int languagePoints = character.getRace().getLanguagePoints();
+			RandomValues.setRandomSeed(seed);
+			new RandomCharacterPlayer(character, 3).createRandomValues();
+
+			Assert.assertTrue(character.getBackground().getLanguagesTotalRanksAdded() >= languagePoints,
+					"The race's free language points must be spent (seed " + seed + ")");
+			for (final Map.Entry<String, Integer> language : character.getBackground().getLanguageRanks().entrySet()) {
+				Assert.assertTrue(language.getValue() <= character.getLanguageMaxSpeakingRanks(language.getKey()),
+						"Free language ranks must stay within the language cap (seed " + seed + ", "
+								+ language.getKey() + ")");
+			}
 		}
 	}
 

@@ -208,6 +208,15 @@ public final class PerkMigrationTool {
             }
         }
 
+        // A bare "r" in a choose-N grant means "grant this many ranks" (the legacy
+        // ChooseType.RANK case), not "+N per rank bought": "Poder (Mínimo)" grants three ranks of
+        // Hechizos outright. The "/r" form remains a per-rank multiplier and is handled by
+        // applyBonusValue.
+        if (bonusString.contains("r") && !bonusString.contains("/")) {
+            grant.setKind(PerkBonusKind.EXTRA_RANKS);
+            grant.setValue(Integer.parseInt(bonusString.replace("*", "").replace("r", "").replace("+", "").trim()));
+            return grant;
+        }
         applyBonusValue(grant::setKind, grant::setValue, bonusString);
         return grant;
     }
@@ -265,10 +274,10 @@ public final class PerkMigrationTool {
     /**
      * Resolves a bonus value string (e.g. {@code "8"}, {@code "10*"} conditional, {@code "+4/r"}
      * per-rank, or {@code "Común"}/{@code "Restringida"}) into a {@link PerkBonusKind}/value pair,
-     * shared by {@link #parseDefinedBonus} and {@link #parseChoiceGrant}. A bare "ranks" marker with
-     * no "/" (the legacy {@code extraRanks} case, e.g. a category's "grant N ranks of its skills"
-     * flavour, distinct from "N points per rank bought") never appears in the shipped data, so it is
-     * treated the same as the "/"-marked per-rank case rather than modeled separately.
+     * shared by {@link #parseDefinedBonus} and {@link #parseChoiceGrant}. For a fixed bonus a bare
+     * "r" marker is legacy's description-only {@code extraRanks} case, which is treated like the
+     * per-rank form; for a choose-N grant {@link #parseChoiceGrant} models it as {@link
+     * PerkBonusKind#EXTRA_RANKS} instead.
      */
     private static void applyBonusValue(java.util.function.Consumer<PerkBonusKind> kindSetter, java.util.function.Consumer<Integer> valueSetter,
                                          String bonusString) {

@@ -2559,7 +2559,7 @@
     <choiceGrants>
       <choiceGrant>
         <categoryId>listsBasicOfSpells</categoryId>
-        <kind>PER_RANK</kind>
+        <kind>EXTRA_RANKS</kind>
         <optionsToChoose>3</optionsToChoose>
         <value>3</value>
       </choiceGrant>

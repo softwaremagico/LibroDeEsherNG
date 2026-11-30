@@ -705,7 +705,9 @@ public class CharacterPlayer {
 	 * the ranks a training/culture skill grant records when it is applied, see
 	 * {@link #applyCategoryGrant}), plus the skill's hobby ranks, net of the
 	 * rank cost of any {@link #addSkillSpecialization(String, String)}
-	 * specialization consumed from its pool.
+	 * specialization consumed from its pool. Ranks a perk grants outright (see
+	 * {@link #getPerkGrantedSkillRanks(String)}) are counted as ranks the character
+	 * already has, exactly like the legacy {@code getPreviousRanks(Skill)}.
 	 * </p>
 	 */
 	public Integer getSkillTotalRanks(String skillId) {
@@ -714,14 +716,14 @@ public class CharacterPlayer {
 			total += levelUp.getSkillRanks(skillId);
 		}
 		return total + this.getHobbySkillRank(skillId) - this.getSkillSpecializationsRankCost(skillId)
-				+ this.getLanguageTotalRanks(skillId);
+				+ this.getLanguageTotalRanks(skillId) + this.getPerkGrantedSkillRanks(skillId);
 	}
 
 	/**
 	 * The skill's total ranks a character had at the end of the first {@code level} levels (1-based,
 	 * inclusive): the ranks bought in levels 1..{@code level} plus its hobby ranks, net of the
 	 * specialization rank cost. Same bookkeeping as {@link #getSkillTotalRanks}, clipped to the
-	 * first {@code level} levels.
+	 * first {@code level} levels. Perk-granted ranks are character-wide and count at every level.
 	 *
 	 * @throws IllegalArgumentException if {@code level} is not a real level.
 	 */
@@ -732,7 +734,7 @@ public class CharacterPlayer {
 			total += this.levels.get(i).getSkillRanks(skillId);
 		}
 		return total + this.getHobbySkillRank(skillId) - this.getSkillSpecializationsRankCost(skillId)
-				+ this.getLanguageTotalRanks(skillId);
+				+ this.getLanguageTotalRanks(skillId) + this.getPerkGrantedSkillRanks(skillId);
 	}
 
 	/**
@@ -5049,6 +5051,49 @@ public class CharacterPlayer {
 					&& grant.getKind() == PerkBonusKind.PER_RANK) {
 				total += grant.getValue();
 			}
+		}
+		return total;
+	}
+
+	/**
+	 * Ranks a selected perk grants outright to a skill, rather than a bonus applied to each bought
+	 * rank. The legacy {@code "Poder (Mínimo)"} entry ({@code "{Listas Básicas de Hechizos} (3r)[3]"})
+	 * added three ranks the character already had; modeling it as {@link PerkBonusKind#PER_RANK}
+	 * would instead multiply every bought rank and never create those ranks. Both fixed bonuses and
+	 * resolved choice grants are included here and counted by {@link #getSkillTotalRanks(String)}.
+	 */
+	public Integer getPerkGrantedSkillRanks(String skillId) {
+		int total = 0;
+		try {
+			for (final PerkBonus bonus : this.getSelectedPerkBonuses()) {
+				if (skillId.equals(bonus.getSkillId()) && bonus.getKind() == PerkBonusKind.EXTRA_RANKS) {
+					total += bonus.getValue();
+				}
+			}
+			for (final Map.Entry<PerkChoiceGrant, String> resolved : this.getResolvedPerkChoiceGrants()) {
+				final PerkChoiceGrant grant = resolved.getKey();
+				if (grant.getKind() != PerkBonusKind.EXTRA_RANKS) {
+					continue;
+				}
+				if (isPerkChoiceGrantSkillTarget(grant) && skillId.equals(resolved.getValue())) {
+					total += grant.getValue();
+				} else if (isPerkChoiceGrantCategoryTarget(grant)
+						&& skillId.equals(resolved.getValue())) {
+					// A category-scoped "grant ranks" choice (Poder (Mínimo)) lands on the category's
+					// generic skill - NG's migrated data has a single "Hechizos" skill in it.
+					total += grant.getValue();
+				} else if (isPerkChoiceGrantCategoryTarget(grant)) {
+					final com.softwaremagico.librodeesher.skill.Skill skill = RulesCatalog.getInstance()
+							.getSkill(skillId);
+					if (skill != null && resolved.getValue().equals(skill.getCategoryId())) {
+						total += grant.getValue();
+					}
+				}
+			}
+		} catch (final InvalidXmlElementException e) {
+			// A corrupt catalog must not break the rank total; every other rank source degrades the
+			// same way through its own lookup, so this simply contributes no perk-granted ranks.
+			return 0;
 		}
 		return total;
 	}

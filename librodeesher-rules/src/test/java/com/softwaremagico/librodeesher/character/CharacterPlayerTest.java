@@ -20,6 +20,7 @@ import com.softwaremagico.librodeesher.language.TranslatedText;
 import com.softwaremagico.librodeesher.level.LevelUp;
 import com.softwaremagico.librodeesher.magic.MagicListType;
 import com.softwaremagico.librodeesher.magic.RealmOfMagic;
+import com.softwaremagico.librodeesher.perk.PerkBonusKind;
 import com.softwaremagico.librodeesher.perk.PerkChoiceGrant;
 import com.softwaremagico.librodeesher.profession.Profession;
 import com.softwaremagico.librodeesher.profession.ProfessionMagicCost;
@@ -1408,13 +1409,21 @@ public class CharacterPlayerTest {
 	}
 
 	@Test
-	public void fixedPerkChoiceGrantAppliesWithoutARecordedDecision() throws InvalidXmlElementException {
+	public void powerMinimumGrantsThreeRealSpellRanksInsteadOfAPerRankMultiplier() throws InvalidXmlElementException {
 		final CharacterPlayer character = new CharacterPlayer();
 		character.addPerk("powerMinimum");
 		final PerkChoiceGrant fixedGrant = RulesCatalog.getInstance().getPerk("powerMinimum").getChoiceGrants()
 				.get(0);
 
-		Assert.assertEquals(character.getPerkCategoryRankBonus("listsBasicOfSpells"), fixedGrant.getValue());
+		Assert.assertEquals(fixedGrant.getKind(), PerkBonusKind.EXTRA_RANKS);
+		Assert.assertEquals(character.getPerkGrantedSkillRanks("spells"), Integer.valueOf(3));
+		Assert.assertEquals(character.getSkillTotalRanks("spells"), Integer.valueOf(3));
+		Assert.assertEquals(character.getSkillTotalRanksAtLevel("spells", 1), Integer.valueOf(3));
+		Assert.assertEquals(character.getPerkCategoryRankBonus("listsBasicOfSpells"), Integer.valueOf(0));
+
+		// A bought rank adds to the granted ranks instead of being multiplied by them.
+		character.getCurrentLevel().setSkillRanks("spells", 1, true);
+		Assert.assertEquals(character.getSkillTotalRanks("spells"), Integer.valueOf(4));
 	}
 
 	@Test
