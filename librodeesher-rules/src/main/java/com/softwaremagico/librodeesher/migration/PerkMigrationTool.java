@@ -213,8 +213,11 @@ public final class PerkMigrationTool {
         // Hechizos outright. The "/r" form remains a per-rank multiplier and is handled by
         // applyBonusValue.
         if (bonusString.contains("r") && !bonusString.contains("/")) {
+            // The legacy grants exactly one rank to each chosen target (getPreviousRanks counts
+            // one per entry in PerkDecision#skillsRanksChosen); the "3" of "3r" is only the
+            // number of targets, already parsed into optionsToChoose from the "[3]" suffix.
             grant.setKind(PerkBonusKind.EXTRA_RANKS);
-            grant.setValue(Integer.parseInt(bonusString.replace("*", "").replace("r", "").replace("+", "").trim()));
+            grant.setValue(1);
             return grant;
         }
         applyBonusValue(grant::setKind, grant::setValue, bonusString);

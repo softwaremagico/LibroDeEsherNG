@@ -129,7 +129,11 @@ public final class PerkProbability {
         for (int i = 0; i < grants.size(); i++) {
             final PerkChoiceGrant grant = grants.get(i);
             final List<String> targets;
-            if (grant.getCategoryId() != null) {
+            if (grant.getKind() == PerkBonusKind.EXTRA_RANKS && grant.getCategoryId() != null) {
+                // Poder (Mínimo) grants one rank to each of three spell lists of the category.
+                targets = selectTargets(characterPlayer.getPerkChoiceGrantOptions(grant), choiceCount(grant),
+                        selected -> true);
+            } else if (grant.getCategoryId() != null) {
                 targets = List.of(grant.getCategoryId());
             } else if (grant.getSkillId() != null) {
                 targets = List.of(grant.getSkillId());

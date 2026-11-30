@@ -2561,7 +2561,7 @@
         <categoryId>listsBasicOfSpells</categoryId>
         <kind>EXTRA_RANKS</kind>
         <optionsToChoose>3</optionsToChoose>
-        <value>3</value>
+        <value>1</value>
       </choiceGrant>
     </choiceGrants>
     <cost>5</cost>

@@ -50,7 +50,8 @@ public class PerkMigrationToolTest {
             Assert.assertEquals(powerMinimum.getChoiceGrants().size(), 1);
             final PerkChoiceGrant grant = powerMinimum.getChoiceGrants().get(0);
             Assert.assertEquals(grant.getKind(), PerkBonusKind.EXTRA_RANKS);
-            Assert.assertEquals(grant.getValue(), Integer.valueOf(3));
+            // One rank per chosen target; the "3" is the number of targets, not a multiplier.
+            Assert.assertEquals(grant.getValue(), Integer.valueOf(1));
             Assert.assertEquals(grant.getOptionsToChoose(), Integer.valueOf(3));
             Assert.assertNull(grant.getScope());
         } finally {

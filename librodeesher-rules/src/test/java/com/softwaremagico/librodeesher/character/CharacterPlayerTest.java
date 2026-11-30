@@ -1409,21 +1409,34 @@ public class CharacterPlayerTest {
 	}
 
 	@Test
-	public void powerMinimumGrantsThreeRealSpellRanksInsteadOfAPerRankMultiplier() throws InvalidXmlElementException {
+	public void powerMinimumGrantsOneRankToEachOfThreeChosenSpellLists() throws InvalidXmlElementException {
 		final CharacterPlayer character = new CharacterPlayer();
+		character.setProfessionId("wizard");
+		character.applyProfessionMagicRealms(null);
 		character.addPerk("powerMinimum");
-		final PerkChoiceGrant fixedGrant = RulesCatalog.getInstance().getPerk("powerMinimum").getChoiceGrants()
+		final PerkChoiceGrant grant = RulesCatalog.getInstance().getPerk("powerMinimum").getChoiceGrants()
 				.get(0);
 
-		Assert.assertEquals(fixedGrant.getKind(), PerkBonusKind.EXTRA_RANKS);
-		Assert.assertEquals(character.getPerkGrantedSkillRanks("spells"), Integer.valueOf(3));
-		Assert.assertEquals(character.getSkillTotalRanks("spells"), Integer.valueOf(3));
-		Assert.assertEquals(character.getSkillTotalRanksAtLevel("spells", 1), Integer.valueOf(3));
+		Assert.assertEquals(grant.getKind(), PerkBonusKind.EXTRA_RANKS);
+		Assert.assertEquals(grant.getValue(), Integer.valueOf(1));
+		Assert.assertEquals(grant.getOptionsToChoose(), Integer.valueOf(3));
+		final List<String> options = character.getPerkChoiceGrantOptions(grant);
+		Assert.assertTrue(options.size() >= 3);
+		final List<String> selected = options.subList(0, 3);
+
+		Assert.assertEquals(character.applyPerkChoiceGrant("powerMinimum", 0, grant, selected), selected);
+		for (final String spellListId : selected) {
+			Assert.assertEquals(character.getPerkGrantedSkillRanks(spellListId), Integer.valueOf(1));
+			Assert.assertEquals(character.getSkillTotalRanks(spellListId), Integer.valueOf(1));
+			Assert.assertEquals(character.getSkillTotalRanksAtLevel(spellListId, 1), Integer.valueOf(1));
+		}
 		Assert.assertEquals(character.getPerkCategoryRankBonus("listsBasicOfSpells"), Integer.valueOf(0));
 
-		// A bought rank adds to the granted ranks instead of being multiplied by them.
-		character.getCurrentLevel().setSkillRanks("spells", 1, true);
-		Assert.assertEquals(character.getSkillTotalRanks("spells"), Integer.valueOf(4));
+		// A bought rank adds to the granted rank instead of being multiplied by it.
+		final String firstList = selected.get(0);
+		character.getCurrentLevel().setSkillRanks(firstList, 1, true);
+		Assert.assertEquals(character.getSkillTotalRanks(firstList), Integer.valueOf(2));
+		Assert.assertEquals(character.getSkillTotalRanks(selected.get(1)), Integer.valueOf(1));
 	}
 
 	@Test

@@ -4574,10 +4574,12 @@ public class CharacterPlayer {
 			List<String> selectedTargetIds) throws InvalidXmlElementException {
 		final DecisionKey key = DecisionKey.characterWide(DecisionKind.PERK_CHOICE, perkId, grantIndex);
 		final Decision decision = this.decideOrReuse(key, () -> {
-			if (grant.getCategoryId() != null) {
+			// A rank grant targets the individual skills/spell lists of the category, so it is a
+			// real choice even though migrated data stores a fixed category id (Poder (Mínimo)).
+			if (grant.getCategoryId() != null && grant.getKind() != PerkBonusKind.EXTRA_RANKS) {
 				return Decision.fixed(List.of(grant.getCategoryId()));
 			}
-			if (grant.getSkillId() != null) {
+			if (grant.getSkillId() != null && grant.getKind() != PerkBonusKind.EXTRA_RANKS) {
 				return Decision.fixed(List.of(grant.getSkillId()));
 			}
 			try {
@@ -4588,13 +4590,47 @@ public class CharacterPlayer {
 				final int selectedCount = choices == -1
 						? selectedTargetIds.size()
 						: choices;
-				return Decision.selectMultiple(this.getPerkChoiceScopeOptions(grant.getScope()),
+				return Decision.selectMultiple(this.getPerkChoiceGrantOptions(grant),
 						selectedTargetIds, selectedCount);
 			} catch (final InvalidXmlElementException e) {
 				throw new IllegalStateException(e);
 			}
 		});
 		return decision.getSelectedOptions();
+	}
+
+	/**
+	 * The ids a player may select for {@code grant}. For an ordinary grant that is its fixed
+	 * category/skill or the entries of its scope; for a rank grant on a spell-list category it is
+	 * the character's spell lists of that classification, mirroring the legacy
+	 * {@code PerkLine.createSelectOptionsWindow()} expanding a spell category into its lists.
+	 */
+	public List<String> getPerkChoiceGrantOptions(PerkChoiceGrant grant) throws InvalidXmlElementException {
+		if (grant.getKind() == PerkBonusKind.EXTRA_RANKS && grant.getCategoryId() != null) {
+			return this.getSpellListIdsForCategoryId(grant.getCategoryId());
+		}
+		if (grant.getCategoryId() != null) {
+			return List.of(grant.getCategoryId());
+		}
+		if (grant.getSkillId() != null) {
+			return List.of(grant.getSkillId());
+		}
+		return this.getPerkChoiceScopeOptions(grant.getScope());
+	}
+
+	/** Spell-list ids the character can develop in one of the twelve legacy magic categories. */
+	private List<String> getSpellListIdsForCategoryId(String categoryId) throws InvalidXmlElementException {
+		final MagicListType listType = MagicListType.fromCategoryId(categoryId);
+		if (listType == null) {
+			return List.of();
+		}
+		final List<String> ids = new ArrayList<>();
+		for (final MagicSpellList list : MagicSpellListFactory.getInstance().getElements()) {
+			if (this.classifySpellList(list.getId()) == listType) {
+				ids.add(list.getId());
+			}
+		}
+		return ids;
 	}
 
 	/** Every category/skill id {@link PerkChoiceScope#getScope()} lets the player pick from. */
@@ -4661,9 +4697,9 @@ public class CharacterPlayer {
 					for (final String selectedOption : this.decisions.get(key).getSelectedOptions()) {
 						resolved.add(Map.entry(grant, selectedOption));
 					}
-				} else if (grant.getCategoryId() != null) {
+				} else if (grant.getCategoryId() != null && grant.getKind() != PerkBonusKind.EXTRA_RANKS) {
 					resolved.add(Map.entry(grant, grant.getCategoryId()));
-				} else if (grant.getSkillId() != null) {
+				} else if (grant.getSkillId() != null && grant.getKind() != PerkBonusKind.EXTRA_RANKS) {
 					resolved.add(Map.entry(grant, grant.getSkillId()));
 				}
 			}
@@ -5056,11 +5092,13 @@ public class CharacterPlayer {
 	}
 
 	/**
-	 * Ranks a selected perk grants outright to a skill, rather than a bonus applied to each bought
-	 * rank. The legacy {@code "Poder (Mínimo)"} entry ({@code "{Listas Básicas de Hechizos} (3r)[3]"})
-	 * added three ranks the character already had; modeling it as {@link PerkBonusKind#PER_RANK}
-	 * would instead multiply every bought rank and never create those ranks. Both fixed bonuses and
-	 * resolved choice grants are included here and counted by {@link #getSkillTotalRanks(String)}.
+	 * Ranks a selected perk grants outright to a skill/spell list, rather than a bonus applied to
+	 * each bought rank. The legacy {@code "Poder (Mínimo)"} entry ({@code "{Listas Básicas de
+	 * Hechizos} (3r)[3]"}) let the player pick three spell lists and added one rank to each (the
+	 * legacy {@code getPreviousRanks(Skill)} counted one per {@code skillsRanksChosen} entry);
+	 * modeling it as {@link PerkBonusKind#PER_RANK} instead multiplied every bought rank and never
+	 * created those ranks. Both fixed bonuses and resolved choice grants are counted here and by
+	 * {@link #getSkillTotalRanks(String)}.
 	 */
 	public Integer getPerkGrantedSkillRanks(String skillId) {
 		int total = 0;
@@ -5072,22 +5110,10 @@ public class CharacterPlayer {
 			}
 			for (final Map.Entry<PerkChoiceGrant, String> resolved : this.getResolvedPerkChoiceGrants()) {
 				final PerkChoiceGrant grant = resolved.getKey();
-				if (grant.getKind() != PerkBonusKind.EXTRA_RANKS) {
-					continue;
-				}
-				if (isPerkChoiceGrantSkillTarget(grant) && skillId.equals(resolved.getValue())) {
-					total += grant.getValue();
-				} else if (isPerkChoiceGrantCategoryTarget(grant)
-						&& skillId.equals(resolved.getValue())) {
-					// A category-scoped "grant ranks" choice (Poder (Mínimo)) lands on the category's
-					// generic skill - NG's migrated data has a single "Hechizos" skill in it.
-					total += grant.getValue();
-				} else if (isPerkChoiceGrantCategoryTarget(grant)) {
-					final com.softwaremagico.librodeesher.skill.Skill skill = RulesCatalog.getInstance()
-							.getSkill(skillId);
-					if (skill != null && resolved.getValue().equals(skill.getCategoryId())) {
-						total += grant.getValue();
-					}
+				if (grant.getKind() == PerkBonusKind.EXTRA_RANKS && skillId.equals(resolved.getValue())) {
+					// Every selected target gets its own rank (legacy getPreviousRanks adds +1 per
+					// chosen skill/spell list), instead of +N to a single generic skill.
+					total += grant.getValue() == null ? 1 : grant.getValue();
 				}
 			}
 		} catch (final InvalidXmlElementException e) {

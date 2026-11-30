@@ -139,7 +139,7 @@ public final class LegacyCharacterJsonImporter {
         data.setDecisions(decisions);
         buildWeaponCostDecisions(root.path("professionDecisions").path("weaponsCost"), categoryIds, decisions);
         buildMagicRealmDecisions(root.path("realmOfMagic").path("magicRealmsAvailable"), data.getProfessionId(), decisions);
-        buildPerkChoiceDecisions(root.path("perkDecisions"), perkIds, categoryIds, skillIds, decisions);
+        buildPerkChoiceDecisions(root.path("perkDecisions"), perkIds, categoryIds, skillIds, spellListIds, decisions);
         buildTrainingCategoryDecisions(levelUps, inserted, trainingIds, categoryIds, decisions);
         data.setSelectedPerks(buildPerks(root.path("selectedPerks"), perkIds));
         data.setMagicItems(buildMagicItems(root.path("magicItems"), skillIds));
@@ -218,7 +218,7 @@ public final class LegacyCharacterJsonImporter {
         data.setDecisions(decisions);
         buildWeaponCostDecisions(root.path("professionDecisions").path("weaponsCost"), categoryIds, decisions);
         buildMagicRealmDecisions(root.path("realmOfMagic").path("magicRealmsAvailable"), data.getProfessionId(), decisions);
-        buildPerkChoiceDecisions(root.path("perkDecisions"), perkIds, categoryIds, skillIds, decisions);
+        buildPerkChoiceDecisions(root.path("perkDecisions"), perkIds, categoryIds, skillIds, spellListIds, decisions);
         buildSkillEnableDecisions(root.path("enabledSkill"), skillIds, decisions);
         buildTrainingCategoryDecisions(levelUps, inserted, trainingIds, categoryIds, decisions);
         data.setSelectedPerks(buildPerks(root.path("selectedPerks"), perkIds));
@@ -634,6 +634,7 @@ public final class LegacyCharacterJsonImporter {
      */
     private static void buildPerkChoiceDecisions(JsonNode perkDecisions, Map<String, String> perkIds,
                                                  Map<String, String> categoryIds, Map<String, String> skillIds,
+                                                 Map<String, String> spellListIds,
                                                  Map<String, DecisionData> decisions)
             throws InvalidXmlElementException {
         final Iterator<Map.Entry<String, JsonNode>> entries = perkDecisions.fields();
@@ -652,16 +653,29 @@ public final class LegacyCharacterJsonImporter {
             skillChoices.addAll(resolvedChoices(decision.path("commonSkillsChosen"), skillIds));
             int categoryOffset = 0;
             int skillOffset = 0;
+            int rankOffset = 0;
+            // Legacy rank grants ("Poder (Mínimo)") live in skillsRanksChosen, not in the bonus
+            // lists: getPreviousRanks adds one rank per entry there. Their names are spell lists,
+            // so they resolve through spellListIds and become the grant's selected targets.
+            final List<String> rankChoices = new ArrayList<>();
+            for (final JsonNode choice : decision.path("skillsRanksChosen")) {
+                final String id = spellListIds.get(choice.asText());
+                if (id != null) {
+                    rankChoices.add(id);
+                }
+            }
             final List<PerkChoiceGrant> grants = perk.getChoiceGrants();
             for (int grantIndex = 0; grantIndex < grants.size(); grantIndex++) {
                 final PerkChoiceGrant grant = grants.get(grantIndex);
                 final boolean categoryGrant = isCategoryGrant(grant);
                 final boolean skillGrant = isSkillGrant(grant);
+                final boolean rankGrant = grant.getKind() == com.softwaremagico.librodeesher.perk.PerkBonusKind.EXTRA_RANKS;
                 if (!categoryGrant && !skillGrant) {
                     continue;
                 }
-                final List<String> source = categoryGrant ? categoryChoices : skillChoices;
-                final int offset = categoryGrant ? categoryOffset : skillOffset;
+                final List<String> source = rankGrant ? rankChoices
+                        : categoryGrant ? categoryChoices : skillChoices;
+                final int offset = rankGrant ? rankOffset : categoryGrant ? categoryOffset : skillOffset;
                 final int requestedCount = grant.getOptionsToChoose() == null
                         ? 1 : grant.getOptionsToChoose();
                 final int count = requestedCount == -1
@@ -670,8 +684,11 @@ public final class LegacyCharacterJsonImporter {
                     continue;
                 }
                 final List<String> selected = List.copyOf(source.subList(offset, offset + count));
-                putPerkChoiceDecision(decisions, perkId, grantIndex, offeredPerkChoiceOptions(grant), selected);
-                if (categoryGrant) {
+                putPerkChoiceDecision(decisions, perkId, grantIndex,
+                        rankGrant ? selected : offeredPerkChoiceOptions(grant), selected);
+                if (rankGrant) {
+                    rankOffset += count;
+                } else if (categoryGrant) {
                     categoryOffset += count;
                 } else {
                     skillOffset += count;
