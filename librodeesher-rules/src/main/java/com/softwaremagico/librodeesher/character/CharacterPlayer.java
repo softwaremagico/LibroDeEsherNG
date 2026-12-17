@@ -1663,15 +1663,27 @@ public class CharacterPlayer {
 		for (final TrainingSpellListGrant spellListGrant : grant.getSpellLists()) {
 			optionIds.addAll(spellListGrant.getSpellListOptions());
 		}
-		final int minAdditional = Math.max(0, grant.getMinSkills() - namedSpellListIds.size());
-		final int maxAdditional = grant.getMaxSkills() - namedSpellListIds.size();
+		// Fallback for grants that distribute free ranks over a spell-list category without nested
+		// spellListGrant options (e.g. noviceWizard "Listas Básicas de Hechizos"): the grant names the
+		// category but not the concrete lists, so accept any catalog spell list that belongs to the
+		// category's classification (or any known spell list as a last resort).
+		if (optionIds.isEmpty() && grant.getCategoryOptions() != null) {
+			for (final String categoryId : grant.getCategoryOptions()) {
+				optionIds.addAll(getSpellListIdsForCategoryId(categoryId));
+			}
+		}
+		final int minAdditional = Math.max(0, (grant.getMinSkills() == null ? 0 : grant.getMinSkills()) - namedSpellListIds.size());
+		final int maxAdditional = (grant.getMaxSkills() == null ? Integer.MAX_VALUE : grant.getMaxSkills()) - namedSpellListIds.size();
 		if (additionalSpellListRanks.size() < minAdditional || additionalSpellListRanks.size() > maxAdditional) {
 			throw new IllegalArgumentException("Expected between " + minAdditional + " and " + maxAdditional
 					+ " additional spell list(s), got " + additionalSpellListRanks.size() + ".");
 		}
 		int sum = 0;
 		for (final Map.Entry<String, Integer> entry : additionalSpellListRanks.entrySet()) {
-			if (namedSpellListIds.contains(entry.getKey()) || !optionIds.contains(entry.getKey())) {
+			final boolean allowed = optionIds.isEmpty()
+					? RulesCatalog.getInstance().getSpellList(entry.getKey()) != null
+					: optionIds.contains(entry.getKey());
+			if (namedSpellListIds.contains(entry.getKey()) || !allowed) {
 				throw new IllegalArgumentException(
 						"'" + entry.getKey() + "' is not one of the grant's remaining spell lists.");
 			}
