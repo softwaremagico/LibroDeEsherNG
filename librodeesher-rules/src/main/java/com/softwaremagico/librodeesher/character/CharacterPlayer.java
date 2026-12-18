@@ -102,6 +102,7 @@ public class CharacterPlayer {
 	private final Map<CharacteristicAbbreviation, Integer> characteristicPotentialValues = new EnumMap<>(
 			CharacteristicAbbreviation.class);
 	private boolean characteristicsConfirmed;
+	private Integer characteristicsTemporalTotalPoints = null;
 	private Appearance appearance = new Appearance();
 
 	private int currentAge = AgeModification.INITIAL_AGE;
@@ -327,7 +328,12 @@ public class CharacterPlayer {
 	 * CharacterPlayer#getCharacteristicsTemporalTotalPoints()}.
 	 */
 	public int getCharacteristicsTemporalTotalPoints() {
-		return Characteristics.TOTAL_CHARACTERISTICS_POINTS;
+		return this.characteristicsTemporalTotalPoints == null ? Characteristics.TOTAL_CHARACTERISTICS_POINTS
+				: this.characteristicsTemporalTotalPoints;
+	}
+
+	public void setCharacteristicsTemporalTotalPoints(int characteristicsTemporalTotalPoints) {
+		this.characteristicsTemporalTotalPoints = Math.max(0, characteristicsTemporalTotalPoints);
 	}
 
 	/**
