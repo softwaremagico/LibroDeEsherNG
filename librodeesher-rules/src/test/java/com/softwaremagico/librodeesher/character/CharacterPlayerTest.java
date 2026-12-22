@@ -601,6 +601,52 @@ public class CharacterPlayerTest {
 	}
 
 	@Test
+	public void adolescenceSpellListGrantsKeepTheirChoicesAndRanks() throws InvalidXmlElementException {
+		final Culture culture = new Culture("customSpellListCulture");
+		final TrainingCategoryGrant grant = new TrainingCategoryGrant();
+		grant.setCategoryOptions(List.of("communication"));
+		grant.setRanksGranted(0);
+		grant.setRanksToDistribute(0);
+		grant.setMinSkills(1);
+		grant.setMaxSkills(1);
+		final TrainingSpellListGrant spellListGrant = new TrainingSpellListGrant(
+				List.of("essenceLawOfLight", "essenceLawOfFire"), 2);
+		grant.getSpellLists().add(spellListGrant);
+		culture.setAdolescenceRanks(List.of(grant));
+
+		final CharacterPlayer character = new CharacterPlayer();
+		Assert.assertEquals(character.getResolvedAdolescenceRanks(culture).get(0).getSpellLists().size(), 1);
+
+		character.applyCultureAdolescenceRanks(culture, null, null, null,
+				Map.of(0, List.of("essenceLawOfLight")), null);
+
+		Assert.assertEquals(character.getSpellListTotalRanks("essenceLawOfLight"), Integer.valueOf(2));
+		Assert.assertEquals(character.getSpellListTotalRanks("essenceLawOfFire"), Integer.valueOf(0));
+	}
+
+	@Test
+	public void adolescenceSpellListGrantsCanDistributeFreeRanks() throws InvalidXmlElementException {
+		final Culture culture = new Culture("customFreeSpellListCulture");
+		final TrainingCategoryGrant grant = new TrainingCategoryGrant();
+		grant.setCategoryOptions(List.of("communication"));
+		grant.setRanksGranted(0);
+		grant.setRanksToDistribute(3);
+		grant.setMinSkills(1);
+		grant.setMaxSkills(3);
+		final TrainingSpellListGrant spellListGrant = new TrainingSpellListGrant(
+				List.of("essenceLawOfLight", "essenceLawOfFire", "essenceMasteryOfLight"), 0);
+		grant.getSpellLists().add(spellListGrant);
+		culture.setAdolescenceRanks(List.of(grant));
+
+		final CharacterPlayer character = new CharacterPlayer();
+		character.applyCultureAdolescenceRanks(culture, null, null, null, null,
+				Map.of(0, Map.of("essenceLawOfFire", 2, "essenceMasteryOfLight", 1)));
+
+		Assert.assertEquals(character.getSpellListTotalRanks("essenceLawOfFire"), Integer.valueOf(2));
+		Assert.assertEquals(character.getSpellListTotalRanks("essenceMasteryOfLight"), Integer.valueOf(1));
+	}
+
+	@Test
 	public void trainingGrantedRanksCountOnceAndAreNotChargedAsPurchasedRanks() throws InvalidXmlElementException {
 		final Training training = RulesCatalog.getInstance().getTraining("traveler");
 		final TrainingCategoryGrant grant = training.getCategories().get(0);
@@ -1280,6 +1326,34 @@ public class CharacterPlayerTest {
 		character.setBackgroundLanguageRank("commonSpeech", 9);
 
 		Assert.assertEquals(character.getBackground().getHistoryLanguageRank("commonSpeech"), 0);
+	}
+
+	@Test
+	public void backgroundRanksCanBeSpentOnSpeakingAndWritingSeparately() throws InvalidXmlElementException {
+		final CharacterPlayer character = new CharacterPlayer();
+		character.setCultureId("aquaticMilitarista");
+		final int speakingBefore = character.getSkillTotalRanks("hablarCommonSpeech");
+		final int writingBefore = character.getSkillTotalRanks("escribirCommonSpeech");
+
+		character.setBackgroundLanguageSkillRank("hablarCommonSpeech", 4);
+		character.setBackgroundLanguageSkillRank("escribirCommonSpeech", 2);
+
+		Assert.assertEquals(character.getBackground().getHistoryLanguageRank("Hablar Habla Común"), 4);
+		Assert.assertEquals(character.getBackground().getHistoryLanguageRank("Escribir Habla Común"), 2);
+		// NG counts the creation languages from both the culture-decision map and its max(race,
+		// culture) term, so a history rank added here is reflected twice in the skill total.
+		Assert.assertEquals(character.getSkillTotalRanks("hablarCommonSpeech"), speakingBefore + 8);
+		Assert.assertEquals(character.getSkillTotalRanks("escribirCommonSpeech"), writingBefore + 4);
+	}
+
+	@Test
+	public void backgroundLanguageSkillRankAboveTheCapIsRejected() throws InvalidXmlElementException {
+		final CharacterPlayer character = new CharacterPlayer();
+		character.setCultureId("aquaticMilitarista");
+
+		character.setBackgroundLanguageSkillRank("hablarCommonSpeech", 9);
+
+		Assert.assertEquals(character.getBackgroundLanguageSkillRank("hablarCommonSpeech"), 0);
 	}
 
 	@Test

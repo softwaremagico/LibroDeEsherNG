@@ -905,7 +905,24 @@ public class CharacterPlayer {
 			return 0;
 		}
 		final Integer ranks = cultureRanks.get(skill.getName().getSpanish());
-		return ranks == null ? 0 : ranks;
+		// Legacy saves key these ranks by the skill's Spanish name, while the language-point APIs
+		// introduced in NG key them by language id. Accept either so both creation paths reach the
+		// Hablar/Escribir totals (taking the larger value, never summing the same grant twice).
+		final Integer languageRanks = cultureRanks.get(languageIdFromSkillId(skillId));
+		return Math.max(ranks == null ? 0 : ranks, languageRanks == null ? 0 : languageRanks);
+	}
+
+	/** The language id behind a "hablar"/"escribir" skill id, or {@code null} for any other skill. */
+	private static String languageIdFromSkillId(String skillId) {
+		if (skillId == null) {
+			return null;
+		}
+		for (final String prefix : List.of("hablar", "escribir")) {
+			if (skillId.startsWith(prefix) && skillId.length() > prefix.length()) {
+				return Character.toLowerCase(skillId.charAt(prefix.length())) + skillId.substring(prefix.length() + 1);
+			}
+		}
+		return null;
 	}
 
 	/** Total ranks bought in a spell list across every character level. */
@@ -1800,9 +1817,25 @@ public class CharacterPlayer {
 	public void applyCultureAdolescenceRanks(Culture culture, Map<Integer, String> categorySelections,
 			Map<Integer, List<String>> skillSelections, Map<Integer, Map<String, Integer>> additionalSkillRanksSelections)
 			throws InvalidXmlElementException {
+		this.applyCultureAdolescenceRanks(culture, categorySelections, skillSelections,
+				additionalSkillRanksSelections, null, Map.of());
+	}
+
+	/**
+	 * {@link #applyCultureAdolescenceRanks(Culture, Map, Map, Map)} extended with the spell-list path
+	 * used by {@link #applyTrainingCategories} for grants that develop magic spell lists instead of
+	 * ordinary skills. The Android culture screen keeps the selections of the grants' nested
+	 * {@code spellListGrant}s in {@code spellListSelections} and their freely distributed ranks in
+	 * {@code additionalSpellListRanksSelections}, so an adolescence grant that offers spell lists is
+	 * applied with the same semantics as a training grant.
+	 */
+	public void applyCultureAdolescenceRanks(Culture culture, Map<Integer, String> categorySelections,
+			Map<Integer, List<String>> skillSelections, Map<Integer, Map<String, Integer>> additionalSkillRanksSelections,
+			Map<Integer, List<String>> spellListSelections,
+			Map<Integer, Map<String, Integer>> additionalSpellListRanksSelections) throws InvalidXmlElementException {
 		this.applyCategoryGrants(DecisionKind.CULTURE_ADOLESCENCE_CATEGORY, culture.getId(),
 				this.getResolvedAdolescenceRanks(culture), categorySelections, skillSelections,
-				additionalSkillRanksSelections, null, Map.of());
+				additionalSkillRanksSelections, spellListSelections, additionalSpellListRanksSelections);
 	}
 
 	/**
@@ -1852,6 +1885,15 @@ public class CharacterPlayer {
 				resolvedSkill.setChoice(skillGrant.getChoice());
 				resolved.getSkills().add(resolvedSkill);
 			}
+		}
+		// Spell-list grants need the same normalization as skill grants: a culture may offer a
+		// choice of magic lists in its adolescence ranks, and dropping them here would silently
+		// lose both the choice and its ranks (the legacy CompleteSpellPanel handled them).
+		for (final TrainingSpellListGrant spellListGrant : grant.getSpellLists()) {
+			final TrainingSpellListGrant resolvedSpellList = new TrainingSpellListGrant(
+					new ArrayList<>(spellListGrant.getSpellListOptions()), spellListGrant.getRanksToDistribute());
+			resolvedSpellList.setChoice(spellListGrant.getChoice());
+			resolved.getSpellLists().add(resolvedSpellList);
 		}
 		return resolved;
 	}
@@ -4101,6 +4143,43 @@ public class CharacterPlayer {
 		this.background.setHistoryLanguageRank(languageId, ranks);
 		if (this.background.getHistoryLanguageRank(languageId) > this.getLanguageMaxSpeakingRanks(languageId)) {
 			this.background.setHistoryLanguageRank(languageId, 0);
+		}
+	}
+
+	/**
+	 * Background ranks spent on one language skill ("Hablar X" or "Escribir X", by skill id), keyed
+	 * the way the legacy application and its saved games key them: by the skill's Spanish name. This
+	 * lets the creation screen spend language points on speaking and writing independently, like the
+	 * legacy {@code BackgroundLanguageLine}, while {@link #setBackgroundLanguageRank(String, int)}
+	 * stays compatible with callers that only know the language id.
+	 *
+	 * @throws IllegalArgumentException if {@code skillId} is not a language skill of the catalog.
+	 */
+	public void setBackgroundLanguageSkillRank(String skillId, int ranks) throws InvalidXmlElementException {
+		final Skill skill = RulesCatalog.getInstance().getSkill(skillId);
+		final String languageId = languageIdFromSkillId(skillId);
+		if (skill == null || languageId == null || skill.getName() == null) {
+			throw new IllegalArgumentException("'" + skillId + "' is not a language skill.");
+		}
+		final boolean speaking = skillId.startsWith("hablar");
+		final int max = speaking ? this.getLanguageMaxSpeakingRanks(languageId)
+				: this.getLanguageMaxWritingRanks(languageId);
+		this.background.setHistoryLanguageRank(skill.getName().getSpanish(), ranks > max ? 0 : Math.max(0, ranks));
+	}
+
+	/** Background ranks stored for a language skill, either by its Spanish name or by language id. */
+	public int getBackgroundLanguageSkillRank(String skillId) {
+		if (skillId == null || this.background == null) {
+			return 0;
+		}
+		final String languageId = languageIdFromSkillId(skillId);
+		try {
+			final Skill skill = RulesCatalog.getInstance().getSkill(skillId);
+			final int byName = skill == null || skill.getName() == null
+					? 0 : this.background.getHistoryLanguageRank(skill.getName().getSpanish());
+			return Math.max(byName, languageId == null ? 0 : this.background.getHistoryLanguageRank(languageId));
+		} catch (final InvalidXmlElementException exception) {
+			return languageId == null ? 0 : this.background.getHistoryLanguageRank(languageId);
 		}
 	}
 
