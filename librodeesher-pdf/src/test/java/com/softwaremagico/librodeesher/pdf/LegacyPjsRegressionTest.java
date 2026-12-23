@@ -93,6 +93,38 @@ public class LegacyPjsRegressionTest {
         }
     }
 
+    @Test
+    public void gorjuLanguageRowsMatchTheLegacyPdfRanksAndBonuses() throws Exception {
+        final CharacterData data = LegacyCharacterJsonImporter.importLegacyJson(
+                readSnapshot("Kobold Barrendero/Gorju_Ping_N5_Kobolds_Lego.rlm"));
+        final PdfReader generated = new PdfReader(createSheet("standard")
+                .generate(CharacterDataMapper.toCharacter(data)));
+        final PdfReader reference = new PdfReader(readFixture(
+                "pdfs/Kobold Barrendero/Gorju_Ping_N5_Kobolds_Lego.pdf"));
+        try {
+            final String generatedText = extractText(generated);
+            final String referenceText = extractText(reference);
+            final String[][] rows = {
+                    {"Escribir Habla Común", "6", "18"},
+                    {"Escribir Habla Negra", "8", "24"},
+                    {"Escribir Orco", "8", "24"},
+                    {"Hablar Habla Común", "7", "21"},
+                    {"Hablar Habla Negra", "4", "15"},
+                    {"Hablar Orco", "8", "24"},
+                    {"Hablar Trasgo", "9", "27"}
+            };
+            for (String[] row : rows) {
+                final Pattern expected = Pattern.compile(Pattern.quote(row[0]) + "\\s*"
+                        + row[1] + "\\s*" + row[2]);
+                Assert.assertTrue(expected.matcher(referenceText).find(), "Reference PDF: " + row[0]);
+                Assert.assertTrue(expected.matcher(generatedText).find(), "Generated PDF: " + row[0]);
+            }
+        } finally {
+            generated.close();
+            reference.close();
+        }
+    }
+
     @DataProvider(name = "legacySnapshots")
     public Object[][] legacySnapshots() {
         return new Object[][]{

@@ -954,7 +954,11 @@ public class LegacyCharacterSheet {
 			if (!sortedSkills) {
 				for (int i = 0; i < LegacyValues.availableCategories().size(); i++) {
 					Category category = LegacyValues.availableCategories().get(i);
-										skillLines = newSkill(table, document, writer, fontsize, widths, LegacyValues.skillsOf(category), skillLines);
+					// Only communication needs character-aware language deduplication here.
+					// Learned spell lists are appended separately below.
+					final List<Skill> skills = "communication".equals(category.getId())
+							? LegacyValues.skillsOf(characterPlayer, category) : LegacyValues.skillsOf(category);
+					skillLines = newSkill(table, document, writer, fontsize, widths, skills, skillLines);
 				}
 				// The learned spell lists close the page here because they are not skills of any
 				// category in this data model; the legacy sheet walked them as the last, magic
