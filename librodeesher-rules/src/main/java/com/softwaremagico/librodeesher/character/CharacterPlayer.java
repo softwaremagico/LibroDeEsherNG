@@ -787,10 +787,9 @@ public class CharacterPlayer {
 
 	/**
 	 * The total creation ranks a "Hablar"/"Escribir" language skill gets from the character's race
-	 * and culture. The legacy sheet counted the culture's own grant for the language (the legacy
-	 * {@code Culture#getCultureRanks(Skill)}) plus the larger of the culture's chosen language ranks
-	 * and the race's initial ranks (the legacy {@code CharacterPlayer#getLanguageRanks(String)}),
-	 * so the totals above include both. Returns 0 for any other skill.
+	 * and history. The legacy sheet adds the race's initial ranks and history language ranks
+	 * separately; history ranks must not also be treated as a culture grant. Returns 0 for
+	 * any other skill.
 	 */
 	private int getLanguageTotalRanks(String skillId) {
 		if (REGIONAL_LANGUAGE_SPEAKING_ID.equals(skillId)) {
@@ -801,7 +800,7 @@ public class CharacterPlayer {
 		}
 		final int raceRanks = this.getLanguageRaceInitialRanks(skillId);
 		final int cultureRanks = this.getLanguageCultureRanks(skillId);
-		return cultureRanks + Math.max(raceRanks, cultureRanks);
+		return raceRanks + cultureRanks;
 	}
 
 	/**
@@ -882,10 +881,8 @@ public class CharacterPlayer {
 	}
 
 	/**
-	 * The ranks the character's culture grants for a "Hablar"/"Escribir" skill, keyed by the skill's
-	 * Spanish name as the culture decisions store them (the legacy
-	 * {@code CultureDecisions#getLanguageRanks(String)}). Returns 0 for any other skill, for a
-	 * language the culture granted no ranks on, or without a culture.
+	 * History ranks for a "Hablar"/"Escribir" skill, keyed by its Spanish name or language id.
+	 * Returns 0 for other skills and for languages without history ranks.
 	 */
 	private int getLanguageCultureRanks(String skillId) {
 		if (skillId == null || this.getBackground() == null) {
