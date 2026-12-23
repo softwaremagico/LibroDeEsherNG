@@ -955,10 +955,12 @@ public final class LegacyCharacterJsonImporter {
 
     private static NameIndex resolveSkillIds(RulesCatalog catalog) throws InvalidXmlElementException {
         final NameIndex ids = resolveNames(catalog.getSkills());
-        // Both modules define "Escribir Habla Común". Race and history rules use the
-        // RacesAndCultures id; choosing the Core alias splits bought ranks from starting ranks.
+        // Both modules define the common-speech skills. Race and history rules use the
+        // RacesAndCultures ids; choosing the Core aliases splits bought ranks from starting ranks.
         for (final Element skill : catalog.getSkills()) {
-            if ("escribirCommonSpeech".equals(skill.getId())) {
+            if ("hablarCommonSpeech".equals(skill.getId())) {
+                ids.prefer("Hablar Habla Común", skill.getId());
+            } else if ("escribirCommonSpeech".equals(skill.getId())) {
                 ids.prefer("Escribir Habla Común", skill.getId());
             }
         }

@@ -573,9 +573,11 @@ public class LegacyCharacterJsonImporterTest {
         // the skill and category ranks of the level 10 "Mago del Aire" training added on top of the
         // recorded ones (legacy getPreviousRanks adds both getTrainingRanks(skill) and (category)).
         // Multi-target perk selections are now one decision per grant, not one decision per target.
-        assertMorticiaTotals(importMorticia(MORTICIA_N10), 10, 23, 90, 50, 216, 16, 187, 7, 10);
-        assertMorticiaTotals(importMorticia(MORTICIA_N11), 11, 23, 98, 58, 245, 16, 193, 7, 10);
-        assertMorticiaTotals(importMorticia(MORTICIA_N12), 12, 23, 100, 62, 251, 18, 211, 9, 12);
+        // Common Speech now uses one skill id instead of splitting racial and bought ranks
+        // across two catalog entries with the same Spanish name.
+        assertMorticiaTotals(importMorticia(MORTICIA_N10), 10, 23, 90, 49, 216, 16, 187, 7, 10);
+        assertMorticiaTotals(importMorticia(MORTICIA_N11), 11, 23, 98, 57, 245, 16, 193, 7, 10);
+        assertMorticiaTotals(importMorticia(MORTICIA_N12), 12, 23, 100, 61, 251, 18, 211, 9, 12);
     }
 
     private static CharacterData importMorticia(String snapshot) throws IOException, InvalidXmlElementException {

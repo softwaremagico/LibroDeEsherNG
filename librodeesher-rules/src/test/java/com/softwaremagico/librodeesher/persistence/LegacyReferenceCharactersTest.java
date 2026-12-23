@@ -73,6 +73,10 @@ public class LegacyReferenceCharactersTest {
     public void importsSkaagElCarniceroAtLevelEight() throws Exception {
         final CharacterData data = importSnapshot(SKAAG_N8);
         assertIdentity(data, "Skaag El Carnicero", SexType.MALE, "warTroll", "underground", "fighter", 8, 35);
+        final CharacterPlayer character = CharacterDataMapper.toCharacter(data);
+        // The reference PDF prints one previous rank and the save contains another at level 8.
+        Assert.assertEquals(character.getSkillTotalRanksAtLevel("hablarCommonSpeech", 7), Integer.valueOf(1));
+        Assert.assertEquals(character.getSkillTotalRanks("hablarCommonSpeech"), Integer.valueOf(2));
         assertRebuiltTotals(data, "Skaag N8", 23, 122, 86, 266, 0, 0);
     }
 
