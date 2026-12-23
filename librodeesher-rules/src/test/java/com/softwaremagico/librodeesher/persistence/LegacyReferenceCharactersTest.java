@@ -56,6 +56,9 @@ public class LegacyReferenceCharactersTest {
         Assert.assertEquals(character.getSkillTotalRanks("escribirOrco"), Integer.valueOf(8));
         Assert.assertEquals(character.getSkillTotalRanks("hablarCommonSpeech"), Integer.valueOf(7));
         Assert.assertEquals(character.getBackground().getHistoryLanguageRank("Hablar Habla Negra"), 3);
+        // The legacy PDF prints previous ranks and draws the current level separately.
+        Assert.assertEquals(character.getSkillTotalRanksAtLevel("hablarHablaNegra", 4), Integer.valueOf(4));
+        Assert.assertEquals(character.getSkillTotalRanks("hablarHablaNegra"), Integer.valueOf(5));
         Assert.assertEquals(character.getSkillTotalRanks("hablarOrco"), Integer.valueOf(8));
         Assert.assertEquals(character.getSkillTotalRanks("hablarGoblin"), Integer.valueOf(9));
         assertRebuiltTotals(data, "Gorju N5", 28, 75, 95, 170, 0, 0);
