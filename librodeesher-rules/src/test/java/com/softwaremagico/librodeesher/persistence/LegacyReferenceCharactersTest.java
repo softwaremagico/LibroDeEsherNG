@@ -88,6 +88,30 @@ public class LegacyReferenceCharactersTest {
         }
     }
 
+    @Test
+    public void duplicateLanguageNamesResolveToRaceLanguageSkillIds() throws Exception {
+        final String original;
+        try (InputStream input = LegacyReferenceCharactersTest.class.getResourceAsStream(SKAAG_N8)) {
+            Assert.assertNotNull(input);
+            original = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        final String[][] cases = {
+                {"Hablar Habla de los Bosques", "hablarWoodlandSpeech", "hablarHablaOfTheBosques"},
+                {"Escribir Habla de los Bosques", "escribirWoodlandSpeech", "escribirHablaOfTheBosques"},
+                {"Hablar Élfico Alto", "hablarHighElven", "hablarElvenAlto"},
+                {"Escribir Élfico Alto", "escribirHighElven", "escribirElvenAlto"}
+        };
+        for (String[] entry : cases) {
+            final CharacterData data = LegacyCharacterJsonImporter.importLegacyJson(
+                    original.replace("\"Hablar Habla Común\"", "\"" + entry[0] + "\""));
+            final CharacterPlayer character = CharacterDataMapper.toCharacter(data);
+            Assert.assertEquals(character.getLevels().stream()
+                    .mapToInt(level -> level.getSkillRanks(entry[1])).sum(), 2, entry[0]);
+            Assert.assertEquals(character.getLevels().stream()
+                    .mapToInt(level -> level.getSkillRanks(entry[2])).sum(), 0, entry[0]);
+        }
+    }
+
     private static CharacterData importSnapshot(String path) throws IOException, InvalidXmlElementException {
         RulesCatalog.getInstance();
         try (final InputStream in = LegacyReferenceCharactersTest.class.getResourceAsStream(path)) {
