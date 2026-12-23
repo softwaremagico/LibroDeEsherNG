@@ -50,7 +50,15 @@ public class LegacyReferenceCharactersTest {
     public void importsGorjuPingAtLevelFive() throws Exception {
         final CharacterData data = importSnapshot(GORJU_N5);
         assertIdentity(data, "Gorju Ping", SexType.MALE, "kobolds", "undergroundUrbanClassLow", "layman", 5, 27);
-        assertRebuiltTotals(data, "Gorju N5", 28, 75, 94, 149, 0, 0);
+        final CharacterPlayer character = CharacterDataMapper.toCharacter(data);
+        // The reference PDF prints these ranks; they include the saved history choices.
+        Assert.assertEquals(character.getSkillTotalRanks("escribirHablaNegra"), Integer.valueOf(8));
+        Assert.assertEquals(character.getSkillTotalRanks("escribirOrco"), Integer.valueOf(8));
+        Assert.assertEquals(character.getSkillTotalRanks("hablarCommonSpeech"), Integer.valueOf(7));
+        Assert.assertEquals(character.getBackground().getHistoryLanguageRank("Hablar Habla Negra"), 3);
+        Assert.assertEquals(character.getSkillTotalRanks("hablarOrco"), Integer.valueOf(8));
+        Assert.assertEquals(character.getSkillTotalRanks("hablarGoblin"), Integer.valueOf(9));
+        assertRebuiltTotals(data, "Gorju N5", 28, 75, 95, 170, 0, 0);
     }
 
     @Test

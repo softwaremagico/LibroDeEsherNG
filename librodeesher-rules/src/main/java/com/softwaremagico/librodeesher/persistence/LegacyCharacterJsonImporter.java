@@ -133,6 +133,7 @@ public final class LegacyCharacterJsonImporter {
         background.setCategoryIds(resolveRequiredNames(root.path("background").path("categories"), categoryIds));
         background.setSkillIds(resolveSkillNames(root.path("background").path("skills"), skillIds));
         background.setCultureLanguageRanks(languageRanks(root.path("cultureDecisions").path("languageRanks")));
+        background.setLanguageRanks(languageRanks(root.path("background").path("languageRanks")));
         data.setBackground(background);
         data.setHobbySkillRanks(resolveRankedNames(root.path("cultureDecisions").path("hobbyRanks"), skillIds));
 
@@ -213,6 +214,7 @@ public final class LegacyCharacterJsonImporter {
         background.setCategoryIds(resolveRequiredNames(historial.path("categories"), categoryIds));
         background.setSkillIds(resolveSkillNames(historial.path("skills"), skillIds));
         background.setCultureLanguageRanks(languageRanks(root.path("cultureDecisions").path("languageRanks")));
+        background.setLanguageRanks(languageRanks(historial.path("languageRanks")));
         data.setBackground(background);
         data.setHobbySkillRanks(resolveRankedNames(root.path("cultureDecisions").path("hobbyRanks"), skillIds));
 
