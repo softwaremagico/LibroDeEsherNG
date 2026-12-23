@@ -87,7 +87,7 @@ public final class LegacyCharacterJsonImporter {
         final RulesCatalog rulesCatalog = RulesCatalog.getInstance();
 
         final Map<String, String> categoryIds = resolveNames(rulesCatalog.getCategories());
-        final Map<String, String> skillIds = resolveNames(rulesCatalog.getSkills());
+        final Map<String, String> skillIds = resolveSkillIds(rulesCatalog);
         final Map<String, String> spellListIds = resolveNames(rulesCatalog.getSpellLists());
         final Map<String, String> raceIds = resolveNames(rulesCatalog.getRaces());
         final Map<String, String> cultureIds = resolveNames(rulesCatalog.getCultures());
@@ -156,7 +156,7 @@ public final class LegacyCharacterJsonImporter {
         final RulesCatalog rulesCatalog = RulesCatalog.getInstance();
 
         final Map<String, String> categoryIds = resolveNames(rulesCatalog.getCategories());
-        final Map<String, String> skillIds = resolveNames(rulesCatalog.getSkills());
+        final Map<String, String> skillIds = resolveSkillIds(rulesCatalog);
         final Set<RealmOfMagic> realms = new HashSet<>();
         for (final JsonNode realm : root.path("realmOfMagic").path("magicRealmsAvailable")) {
             final RealmOfMagic resolved = RealmOfMagic.fromTag(realm.asText());
@@ -951,6 +951,18 @@ public final class LegacyCharacterJsonImporter {
             }
         }
         return skills;
+    }
+
+    private static NameIndex resolveSkillIds(RulesCatalog catalog) throws InvalidXmlElementException {
+        final NameIndex ids = resolveNames(catalog.getSkills());
+        // Both modules define "Escribir Habla Común". Race and history rules use the
+        // RacesAndCultures id; choosing the Core alias splits bought ranks from starting ranks.
+        for (final Element skill : catalog.getSkills()) {
+            if ("escribirCommonSpeech".equals(skill.getId())) {
+                ids.prefer("Escribir Habla Común", skill.getId());
+            }
+        }
+        return ids;
     }
 
     /** Indexes every rule element by its Spanish name (first occurrence wins), so legacy names can
