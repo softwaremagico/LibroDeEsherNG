@@ -801,7 +801,8 @@ public class CharacterPlayer {
 		}
 		final int raceRanks = this.getLanguageRaceInitialRanks(skillId);
 		final int cultureRanks = this.getLanguageCultureRanks(skillId);
-		return cultureRanks + Math.max(raceRanks, cultureRanks);
+		return cultureRanks + Math.max(raceRanks, cultureRanks)
+				+ (this.background.hasLegacyMixedLanguageRanks() ? 0 : this.getBackgroundLanguageSkillRank(skillId));
 	}
 
 	/**
@@ -891,7 +892,8 @@ public class CharacterPlayer {
 		if (skillId == null || this.getBackground() == null) {
 			return 0;
 		}
-		final Map<String, Integer> cultureRanks = this.getBackground().getLanguageRanks();
+		final Map<String, Integer> cultureRanks = this.getBackground().hasLegacyMixedLanguageRanks()
+				? this.getBackground().getLanguageRanks() : this.getBackground().getCultureLanguageRanks();
 		if (cultureRanks == null || cultureRanks.isEmpty()) {
 			return 0;
 		}
@@ -4173,6 +4175,9 @@ public class CharacterPlayer {
 			return 0;
 		}
 		final String languageId = languageIdFromSkillId(skillId);
+		if (languageId == null) {
+			return 0;
+		}
 		try {
 			final Skill skill = RulesCatalog.getInstance().getSkill(skillId);
 			final int byName = skill == null || skill.getName() == null

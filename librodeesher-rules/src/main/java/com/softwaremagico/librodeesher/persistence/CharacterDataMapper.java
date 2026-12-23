@@ -89,6 +89,8 @@ public final class CharacterDataMapper {
         backgroundData.setSkillIds(new ArrayList<>(background.getSkillIds()));
         backgroundData.setCharacteristicUpdates(new ArrayList<>(background.getCharacteristicUpdates()));
         backgroundData.setLanguageRanks(new TreeMap<>(background.getLanguageRanks()));
+        backgroundData.setCultureLanguageRanks(new TreeMap<>(background.getCultureLanguageRanks()));
+        backgroundData.setLanguageRanksSeparated(!background.hasLegacyMixedLanguageRanks());
         data.setBackground(backgroundData);
 
         final Map<String, DecisionData> decisionData = new TreeMap<>();
@@ -212,6 +214,9 @@ public final class CharacterDataMapper {
         final Map<String, Integer> languageRanks = background.getLanguageRanks();
         languageRanks.clear();
         languageRanks.putAll(data.getBackground().getLanguageRanks());
+        background.getCultureLanguageRanks().clear();
+        background.getCultureLanguageRanks().putAll(data.getBackground().getCultureLanguageRanks());
+        background.setLegacyMixedLanguageRanks(!Boolean.TRUE.equals(data.getBackground().getLanguageRanksSeparated()));
 
         final Decisions decisions = character.getDecisions();
         for (final Map.Entry<String, DecisionData> entry : data.getDecisions().entrySet()) {

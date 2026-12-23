@@ -50,6 +50,22 @@ public class CharacterDataMapperTest {
 	}
 
 	@Test
+	public void oldMixedLanguageMapsKeepTheirOriginalTotalsOnLoadAndSave() throws InvalidXmlElementException {
+		final CharacterPlayer original = new CharacterPlayer();
+		original.setCultureId("aquaticMilitarista");
+		final CharacterData oldData = CharacterDataMapper.toData(original);
+		oldData.getBackground().setLanguageRanksSeparated(null);
+		oldData.getBackground().getLanguageRanks().put("Hablar Habla Común", 3);
+		final CharacterPlayer restored = CharacterDataMapper.toCharacter(oldData);
+		Assert.assertTrue(restored.getBackground().hasLegacyMixedLanguageRanks());
+		Assert.assertEquals(restored.getSkillTotalRanks("hablarCommonSpeech"), Integer.valueOf(6));
+		final CharacterData savedAgain = CharacterDataMapper.toData(restored);
+		Assert.assertEquals(savedAgain.getBackground().getLanguageRanksSeparated(), Boolean.FALSE);
+		Assert.assertEquals(CharacterDataMapper.toCharacter(savedAgain).getSkillTotalRanks("hablarCommonSpeech"),
+				Integer.valueOf(6));
+	}
+
+	@Test
 	public void recommendedFavouriteSkillsFlagSurvivesTheJsonRoundTrip() throws InvalidXmlElementException {
 		final CharacterPlayer original = new CharacterPlayer();
 		Assert.assertFalse(CharacterDataMapper.toData(original).isRecommendedFavouriteSkillsIncluded());
@@ -189,6 +205,7 @@ public class CharacterDataMapperTest {
 		character.getBackground().setSkillIds(new ArrayList<>(List.of("running")));
 		character.getBackground().addCharacteristicUpdate(CharacteristicAbbreviation.AGILITY, 50, 52, Roll.of(5, 5));
 		character.getBackground().getLanguageRanks().put("human_language", 2);
+		character.getBackground().getCultureLanguageRanks().put("Hablar Habla Común", 3);
 
 		character.getDecisions().set(DecisionKey.atLevel(DecisionKind.TRAINING_CATEGORY, "martialArtist", 0, 1),
 				Decision.select(List.of("arms", "artistic", "athletic"), "arms").recordedAtLevel(1));
@@ -255,6 +272,8 @@ public class CharacterDataMapperTest {
 		Assert.assertEquals(restored.getBackground().getCategoryIds(), original.getBackground().getCategoryIds());
 		Assert.assertEquals(restored.getBackground().getSkillIds(), original.getBackground().getSkillIds());
 		Assert.assertEquals(restored.getBackground().getLanguageRanks(), original.getBackground().getLanguageRanks());
+		Assert.assertEquals(restored.getBackground().getCultureLanguageRanks(),
+				original.getBackground().getCultureLanguageRanks());
 		assertCharacteristicRollsEqual(restored.getBackground().getCharacteristicUpdates(),
 				original.getBackground().getCharacteristicUpdates(), "background characteristic updates");
 

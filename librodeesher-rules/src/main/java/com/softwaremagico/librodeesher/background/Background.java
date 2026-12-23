@@ -34,6 +34,9 @@ public class Background {
     private List<CharacteristicRoll> characteristicUpdates = new ArrayList<>();
     @JsonProperty("languageRanks")
     private Map<String, Integer> languageRanks = new HashMap<>();
+    @JsonProperty("cultureLanguageRanks")
+    private Map<String, Integer> cultureLanguageRanks = new HashMap<>();
+    private boolean legacyMixedLanguageRanks;
 
     public void setSkillPoint(String skillId, boolean selected) {
         if (selected) {
@@ -143,5 +146,17 @@ public class Background {
 
     public Map<String, Integer> getLanguageRanks() {
         return languageRanks;
+    }
+
+    public Map<String, Integer> getCultureLanguageRanks() {
+        return cultureLanguageRanks;
+    }
+
+    public boolean hasLegacyMixedLanguageRanks() {
+        return legacyMixedLanguageRanks;
+    }
+
+    public void setLegacyMixedLanguageRanks(boolean legacyMixedLanguageRanks) {
+        this.legacyMixedLanguageRanks = legacyMixedLanguageRanks;
     }
 }

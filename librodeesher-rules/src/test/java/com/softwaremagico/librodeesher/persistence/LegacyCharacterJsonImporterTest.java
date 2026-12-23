@@ -130,12 +130,12 @@ public class LegacyCharacterJsonImporterTest {
         Assert.assertEquals(data.getBackground().getCategoryIds(), List.of("martialArtsStrikes",
                 "martialArtsCombatManeuvers", "selfControl", "influence"));
         Assert.assertTrue(data.getBackground().getSkillIds().isEmpty());
-        Assert.assertEquals(data.getBackground().getLanguageRanks().size(), 4);
-        Assert.assertEquals(data.getBackground().getLanguageRanks().get("Hablar Habla Común"), Integer.valueOf(2));
-        Assert.assertEquals(data.getBackground().getLanguageRanks().get("Hablar Habla de las Llanuras"),
+        Assert.assertEquals(data.getBackground().getCultureLanguageRanks().size(), 4);
+        Assert.assertEquals(data.getBackground().getCultureLanguageRanks().get("Hablar Habla Común"), Integer.valueOf(2));
+        Assert.assertEquals(data.getBackground().getCultureLanguageRanks().get("Hablar Habla de las Llanuras"),
                 Integer.valueOf(2));
-        Assert.assertEquals(data.getBackground().getLanguageRanks().get("Hablar Habla Alta"), Integer.valueOf(4));
-        Assert.assertEquals(data.getBackground().getLanguageRanks().get("Escribir Habla Común"), Integer.valueOf(1));
+        Assert.assertEquals(data.getBackground().getCultureLanguageRanks().get("Hablar Habla Alta"), Integer.valueOf(4));
+        Assert.assertEquals(data.getBackground().getCultureLanguageRanks().get("Escribir Habla Común"), Integer.valueOf(1));
         Assert.assertEquals(data.getHobbySkillRanks().size(), 12);
 
         Assert.assertTrue(data.isChiPowersAllowed());

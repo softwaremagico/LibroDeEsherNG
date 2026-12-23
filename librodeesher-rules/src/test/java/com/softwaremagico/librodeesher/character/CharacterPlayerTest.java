@@ -1340,10 +1340,21 @@ public class CharacterPlayerTest {
 
 		Assert.assertEquals(character.getBackground().getHistoryLanguageRank("Hablar Habla Común"), 4);
 		Assert.assertEquals(character.getBackground().getHistoryLanguageRank("Escribir Habla Común"), 2);
-		// NG counts the creation languages from both the culture-decision map and its max(race,
-		// culture) term, so a history rank added here is reflected twice in the skill total.
-		Assert.assertEquals(character.getSkillTotalRanks("hablarCommonSpeech"), speakingBefore + 8);
-		Assert.assertEquals(character.getSkillTotalRanks("escribirCommonSpeech"), writingBefore + 4);
+		Assert.assertEquals(character.getSkillTotalRanks("hablarCommonSpeech"), speakingBefore + 4);
+		Assert.assertEquals(character.getSkillTotalRanks("escribirCommonSpeech"), writingBefore + 2);
+	}
+
+	@Test
+	public void historyLanguageRanksAreIndependentOfImportedCultureRanks() throws InvalidXmlElementException {
+		final CharacterPlayer character = new CharacterPlayer();
+		character.setCultureId("aquaticMilitarista");
+		character.getBackground().getCultureLanguageRanks().put("Hablar Habla Común", 2);
+		final int before = character.getSkillTotalRanks("hablarCommonSpeech");
+		character.setBackgroundLanguageSkillRank("hablarCommonSpeech", 3);
+		Assert.assertEquals(character.getSkillTotalRanks("hablarCommonSpeech"), before + 3);
+		Assert.assertEquals(character.getBackground().getLanguagesTotalRanksAdded(), 3);
+		character.setBackgroundLanguageSkillRank("hablarCommonSpeech", 0);
+		Assert.assertEquals(character.getSkillTotalRanks("hablarCommonSpeech"), before);
 	}
 
 	@Test
